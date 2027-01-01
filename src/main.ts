@@ -1,20 +1,27 @@
 import { isMode } from './engine/game.ts';
 import { T, isRtl, setLang } from './i18n/index.ts';
-import { HOME, onRender, render } from './ui/app.ts';
+import { HISTORY, HOME, onRender, render } from './ui/app.ts';
 import { byId } from './ui/dom.ts';
+import { historyList, playerHistory } from './ui/history.ts';
 import { home } from './ui/home.ts';
 import { resetPads } from './ui/pads.ts';
 import { closeDialog } from './ui/parts.ts';
 import { play } from './ui/play.ts';
 import { resetSetup, setup } from './ui/setup.ts';
-import { findGame, prefs, reloadGames } from './ui/store.ts';
+import { findGame, findStats, prefs, reloadGames } from './ui/store.ts';
 
 const $app = byId('app');
 
-/** `#/`, `#/new/<mode>` or `#/game/<id>`. */
+/** `#/`, `#/new/<mode>`, `#/game/<id>`, `#/history` or `#/history/<name>`. */
 function screen(): HTMLElement {
   const [, page, id] = location.hash.split('/');
   if (page === 'new' && isMode(id)) return setup(id);
+  if (page === 'history') {
+    const player = id && findStats(id);
+    if (player) return playerHistory(player);
+    if (id) history.replaceState(null, '', HISTORY);
+    return historyList();
+  }
   const game = page === 'game' && findGame(id);
   if (game) return play(game);
   if (page) history.replaceState(null, '', HOME);
@@ -66,7 +73,7 @@ addEventListener('hashchange', () => {
 });
 // Two tabs open: the last one to play wins.
 addEventListener('storage', (e) => {
-  if (e.key !== 'parties') return;
+  if (e.key !== 'parties' && e.key !== 'historique') return;
   reloadGames();
   render();
 });
