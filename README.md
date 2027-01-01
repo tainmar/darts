@@ -16,6 +16,8 @@ A darts scorer for the phone. No sign-up, no server, no tracking. It keeps worki
 - **Undo** as far back as you want, even after the winning dart.
 - **Checkout suggestions** in X01.
 - **Three games in progress**: every dart is saved at once, so a refresh loses nothing. Beyond three, the oldest game goes.
+- **Equal chances**: in race games everyone gets the same number of turns, and Killer spreads the players' numbers around the board.
+- **FAQ** on the home page and next to the rules during a game.
 - **10 languages**: English, Chinese, Spanish, Arabic, French, Portuguese, German, Japanese, Italian, Dutch. The browser's language is used by default.
 
 Names, settings and games stay in the browser's local storage. On iPhone, add the app to the home screen: Safari may erase a site's data after 7 days without a visit.
@@ -29,7 +31,7 @@ Requires Node.js 22.18 or later.
 ```sh
 npm install
 npm run dev     # local server
-npm test        # engine, languages and saved games
+npm test        # rules, turn order, fairness, languages and saved games
 npm run build   # type check, then build into dist/
 ```
 

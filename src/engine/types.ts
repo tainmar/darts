@@ -40,6 +40,11 @@ export interface Options {
   /** Drawn at random when the game starts. */
   nums: number[];
   grid: number[];
+  /**
+   * Fair play for whoever does not start: see `settle` and tic-tac-toe in modes.ts.
+   * Set on every new game. Games stored before this rule lack it, and must keep their result.
+   */
+  even?: boolean;
 }
 
 export type HelpKey = keyof Dict['help'];
@@ -112,6 +117,8 @@ export interface State {
   batter: number;
   left: number;
   inning: number;
+  /** Players who reached the goal, with the number of darts of their last turn. */
+  home: { i: number; darts: number }[];
 }
 
 /** Which keys to show. `nums: null` means the whole board. */

@@ -14,7 +14,7 @@ export const defaults = (mode: ModeId): Partial<Options> =>
 
 export function createGame(mode: ModeId, opts: Partial<Options>, players: readonly string[]): Game {
   const M = MODES[mode];
-  const o = { ...defaults(mode), ...opts } as Options;
+  const o = { ...defaults(mode), ...opts, even: true } as Options;
   return { mode, opts: M.prepare ? M.prepare(o, players.length) : o, players: [...players], log: [] };
 }
 
@@ -29,7 +29,7 @@ export function replay(game: Game): State {
     p: game.players.map(newPlayer),
     cur: 0, start: 0, pos: 0, round: 1, darts: [], played: [], over: false, winners: [],
     note: '', bust: false, turnText: '', n: 0,
-    toBeat: null, grid: null, stopper: 0, closed: [], ball: null, batter: 1, left: 0, inning: 1,
+    toBeat: null, grid: null, stopper: 0, closed: [], ball: null, batter: 1, left: 0, inning: 1, home: [],
   };
   M.init(st, game.opts);
   for (const ev of game.log) {

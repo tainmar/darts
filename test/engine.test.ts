@@ -92,7 +92,8 @@ test('Halve-It', () => {
 test('Gotcha', () => {
   let r = run('gotcha', { target: 101 }, 2, '20 20 x D20 x x'); assert.deepEqual(scores(r.st), [0, 40]);
   r = run('gotcha', { target: 101 }, 2, 'T20 1 T20'); assert.equal(r.st.p[0]!.score, 0); assert.equal(r.st.cur, 1);
-  r = run('gotcha', { target: 101 }, 2, 'T20 1 D20'); assert.ok(r.st.over);
+  r = run('gotcha', { target: 101 }, 2, 'T20 1 D20'); assert.ok(!r.st.over); assert.equal(r.st.cur, 1);
+  r = run('gotcha', { target: 101 }, 2, 'T20 1 D20 x x x'); assert.deepEqual(r.st.winners, [0]);
 });
 test('Baseball : prolongations réservées aux ex æquo', () => {
   const inning = (n: number) => `x x x ${n} x x ${n} x x `;
@@ -116,9 +117,9 @@ test('Fives', () => {
 });
 test('Morpion', () => {
   const f = { grid: [1, 2, 3, 4, 25, 6, 7, 8, 9] };
-  let r = run('tictactoe', {}, 2, '1 1 25 9 x x 2', f); assert.ok(!r.st.over);
-  r = run('tictactoe', {}, 2, '1 2 3', f); assert.deepEqual(r.st.winners, [0]);
-  r = run('tictactoe', {}, 2, '1 2 x 3 25 x 7 6 8 4 9', f); assert.ok(r.st.over);
+  let r = run('tictactoe', {}, 2, '1 25 9 x 2', f); assert.ok(!r.st.over);
+  r = run('tictactoe', {}, 2, '1 x x x 2 3', f); assert.deepEqual(r.st.winners, [0]);
+  r = run('tictactoe', {}, 2, '1 3 25 x 2 7 x 6 8 x 4 9', f); assert.ok(r.st.over);
 });
 test('Scram', () => {
   const all = Array.from({ length: 20 }, (_, i) => i + 1);

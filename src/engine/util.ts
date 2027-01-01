@@ -23,6 +23,26 @@ export function shuffle<T>(list: readonly T[]): T[] {
   return r;
 }
 
+/** Numbers in their order around the board. */
+export const BOARD = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+
+/**
+ * One number per player, drawn at random but as far apart as possible on the board, so that a dart
+ * that misses one player does not land on another. Up to 10 players, nobody has a neighbour.
+ */
+export function spreadNumbers(players: number): number[] {
+  const from = Math.floor(Math.random() * BOARD.length);
+  const gap = Math.floor(BOARD.length / players);
+  const wider = BOARD.length % players;
+  let at = from;
+  const list = shuffle(range(1, players)).map((k) => {
+    const n = BOARD[at % BOARD.length]!;
+    at += k <= wider ? gap + 1 : gap;
+    return n;
+  });
+  return shuffle(list);
+}
+
 export const hearts = (n: number): string => (n > 3 ? `${n} ♥` : '♥'.repeat(n));
 export const numName = (n: number): string => (n === 25 ? T().bull : String(n));
 export const segOk = (seg: Segment, d: Throw): boolean =>
