@@ -1,6 +1,6 @@
 import { T } from '../i18n/index.ts';
 import { SEGS, checkout, minDarts, outOk } from './checkout.ts';
-import { hearts, label, ltr, numName, range, segOk, segText, shuffle, val } from './util.ts';
+import { hearts, label, ltr, numName, range, segOk, segText, shuffle, spreadNumbers, val } from './util.ts';
 import type {
   DartResult, Mode, ModeId, Mult, OptionDef, Options, Pad, Player, Segment, State, Throw,
 } from './types.ts';
@@ -25,6 +25,27 @@ const lastStanding = (st: State): boolean => {
   if (a.length === 1) win(st, a);
   return st.over;
 };
+/**
+ * Everyone gets the same number of turns: when a player reaches the goal, the others finish the round.
+ * Among those who get there, the fewest darts in that last turn win.
+ * Called at the end of each turn. Stops as soon as nobody left to throw can catch up.
+ */
+function settle(st: State, canCatch: (p: Player) => boolean): void {
+  if (!st.home.length) return;
+  const waiting = range(st.pos + 1, st.p.length - 1).map((k) => st.p[(st.start + k) % st.p.length]!);
+  if (waiting.some((p) => !p.out && canCatch(p))) {
+    st.note = T().note.last(st.p[st.home[0]!.i]!.name);
+    return;
+  }
+  const fewest = Math.min(...st.home.map((x) => x.darts));
+  win(st, st.home.filter((x) => x.darts === fewest).map((x) => st.p[x.i]!));
+}
+/** The player reached the goal: their turn stops there. */
+function reach(st: State, o: Options, p: Player): DartResult {
+  if (!o.even) return win(st, [p]);
+  st.home.push({ i: p.i, darts: st.darts.length });
+  return 'end';
+}
 const total = (darts: Throw[]): number => darts.reduce((a, d) => a + val(d), 0);
 const signed = (n: number): string => ltr(`${n > 0 ? '+' : '−'}${Math.abs(n)}`);
 const livesOrOut = (p: Player): string => (p.out ? T().out : hearts(p.score));
@@ -179,15 +200,19 @@ export const MODES: Record<ModeId, Mode> = {
       { key: 'bull', name: 'finishOn', values: [[true, 'bull', 'endBull'], [false, 20, 'end20']], def: true },
     ],
     init() {},
-    dart(st, o, p, d) {
+    dart(st, o, p, d): DartResult {
       const q = clockSeq(o);
       if (d.s !== q[p.t] || !segOk(o.seg, d)) return;
       if (p.t === q.length - 1) {
         p.t++;
-        win(st, [p]);
-        return;
+        return reach(st, o, p);
       }
       p.t = Math.min(p.t + (o.jump && o.seg === 'any' ? d.m : 1), q.length - 1);
+    },
+    turn(st, o) {
+      // Two darts to get to the last number, and one to hit it.
+      const reachable = o.jump && o.seg === 'any' ? 6 : 2;
+      settle(st, (p) => clockSeq(o).length - 1 - p.t <= reachable);
     },
     main(st, o, p) {
       const n = clockSeq(o)[p.t];
@@ -222,7 +247,7 @@ export const MODES: Record<ModeId, Mode> = {
   },
 
   killer: {
-    group: 'friends', info: { best: [3, 8], minutes: 15, fun: 4, difficulty: 3 },
+    group: 'friends', info: { best: [3, 8], minutes: 20, fun: 4, difficulty: 3 },
     min: 2,
     opts: [
       lives([3, 5, 7], 3),
@@ -230,7 +255,7 @@ export const MODES: Record<ModeId, Mode> = {
       { key: 'need', name: 'need', values: nums([1, 3]), def: 1, help: 'need' },
       { key: 'self', name: 'self', values: [[true, 'costsLife', 'selfOn'], [false, 'noEffect', 'selfOff']], def: true },
     ],
-    prepare: (o, players) => ({ ...o, nums: shuffle(range(1, 20)).slice(0, players) }),
+    prepare: (o, players) => ({ ...o, nums: spreadNumbers(players) }),
     init(st, o) {
       for (const p of st.p) {
         p.num = o.nums[p.i] ?? 0;
@@ -327,12 +352,15 @@ export const MODES: Record<ModeId, Mode> = {
         return 'end';
       }
       p.score = score;
-      if (score === o.target) return win(st, [p]);
+      if (score === o.target) return reach(st, o, p);
       for (const q of st.p) {
         if (q === p || q.score !== score) continue;
         q.score = 0;
         st.note = T().note.zero(q.name);
       }
+    },
+    turn(st, o) {
+      settle(st, (p) => minDarts(o.target - p.score, 'simple') != null);
     },
     hint(st, o, p) {
       const near = st.p
@@ -366,7 +394,7 @@ export const MODES: Record<ModeId, Mode> = {
   },
 
   golf: {
-    group: 'friends', info: { best: [2, 6], minutes: 15, fun: 3, difficulty: 2 },
+    group: 'friends', info: { best: [2, 6], minutes: 10, fun: 3, difficulty: 2 },
     min: 1, stop: true,
     opts: [{ key: 'rounds', name: 'holes', values: nums([9, 18]), def: 9, help: 'holes' }],
     init: fromZero,
@@ -433,7 +461,7 @@ export const MODES: Record<ModeId, Mode> = {
   },
 
   fives: {
-    group: 'friends', info: { best: [2, 4], minutes: 15, fun: 3, difficulty: 2 },
+    group: 'friends', info: { best: [2, 4], minutes: 10, fun: 3, difficulty: 2 },
     min: 1, total: true,
     opts: [{ key: 'target', name: 'target', values: nums([51, 100]), def: 51, help: 'target' }],
     init: fromZero,
@@ -442,7 +470,15 @@ export const MODES: Record<ModeId, Mode> = {
       const pts = sum % 5 ? 0 : sum / 5;
       p.score += pts;
       st.turnText = ltr(`${sum} → +${pts}`);
-      if (p.score >= o.target) win(st, [p]);
+      if (!o.even) {
+        if (p.score >= o.target) win(st, [p]);
+        return;
+      }
+      // The round is finished, then the highest score wins.
+      const top = Math.max(...st.p.map((q) => q.score));
+      if (top < o.target) return;
+      st.home = st.p.filter((q) => q.score === top).map((q) => ({ i: q.i, darts: 3 }));
+      settle(st, (q) => q.score + 180 / 5 >= top);
     },
     hint(st) {
       if (!st.darts.length) return T().hint.fives;
@@ -452,7 +488,7 @@ export const MODES: Record<ModeId, Mode> = {
   },
 
   tictactoe: {
-    group: 'duels', info: { best: [2, 2], minutes: 10, fun: 3, difficulty: 2 },
+    group: 'duels', info: { best: [2, 2], minutes: 5, fun: 3, difficulty: 2 },
     min: 2, max: 2,
     opts: [segment('any')],
     prepare(o) {
@@ -463,16 +499,19 @@ export const MODES: Record<ModeId, Mode> = {
     init(st, o) {
       st.grid = o.grid.map((n) => ({ n, owner: null }));
     },
-    dart(st, o, p, d) {
+    dart(st, o, p, d): DartResult {
+      // Three darts at an empty grid would be worth too much: the first turn has only one.
+      const end = o.even && st.n === 1 ? 'end' : undefined;
       const grid = st.grid ?? [];
       const cell = grid.find((c) => c.n === d.s && c.owner == null);
-      if (!cell || !segOk(o.seg, d)) return;
+      if (!cell || !segOk(o.seg, d)) return end;
       cell.owner = p.i;
       p.score++;
       if (LINES.some((line) => line.every((k) => grid[k]?.owner === p.i))) win(st, [p]);
       else if (grid.every((c) => c.owner != null)) win(st, []);
+      return end;
     },
-    hint: () => T().hint.square,
+    hint: (st, o) => (o.even && !st.n ? T().hint.oneDart : T().hint.square),
     pad: (st, o) => ({
       nums: (st.grid ?? []).filter((c) => c.owner == null).map((c) => c.n), mults: [SEG_MULT[o.seg]], any: o.seg === 'any',
     }),
@@ -501,7 +540,7 @@ export const MODES: Record<ModeId, Mode> = {
   },
 
   football: {
-    group: 'duels', info: { best: [2, 2], minutes: 20, fun: 3, difficulty: 3 },
+    group: 'duels', info: { best: [2, 2], minutes: 35, fun: 3, difficulty: 3 },
     min: 2, max: 2,
     opts: [{ key: 'goals', name: 'goals', values: nums([3, 5, 10]), def: 10, help: 'goals' }],
     init: fromZero,
@@ -516,7 +555,7 @@ export const MODES: Record<ModeId, Mode> = {
   },
 
   english: {
-    group: 'duels', info: { best: [2, 2], minutes: 15, fun: 3, difficulty: 3 },
+    group: 'duels', info: { best: [2, 2], minutes: 25, fun: 3, difficulty: 3 },
     min: 2, max: 2,
     opts: [{ key: 'wickets', name: 'wickets', values: nums([5, 10]), def: 10, help: 'wickets' }],
     init(st, o) {
@@ -546,7 +585,7 @@ export const MODES: Record<ModeId, Mode> = {
   },
 
   bob: {
-    group: 'training', info: { best: [1, 2], minutes: 15, fun: 2, difficulty: 4 },
+    group: 'training', info: { best: [1, 2], minutes: 10, fun: 2, difficulty: 4 },
     min: 1, opts: [],
     init: startAt(() => 27),
     turn(st, o, p, darts) {
@@ -587,7 +626,7 @@ export const MODES: Record<ModeId, Mode> = {
   },
 
   dragon: {
-    group: 'training', info: { best: [1, 2], minutes: 25, fun: 2, difficulty: 4 },
+    group: 'training', info: { best: [1, 2], minutes: 45, fun: 2, difficulty: 4 },
     min: 1, opts: [],
     init() {},
     dart(st, o, p, d) {
@@ -606,20 +645,23 @@ export const MODES: Record<ModeId, Mode> = {
     min: 1,
     opts: [lives([3, 5, 9], 9)],
     init: startAt((o) => o.lives),
-    dart(st, o, p, d) {
+    dart(st, o, p, d): DartResult {
       if (st.darts.length === 1) p.hit = false;
       if (d.s !== p.t + 1) return;
       p.hit = true;
-      if (++p.t === 20) win(st, [p]);
+      if (++p.t === 20) return reach(st, o, p);
     },
     turn(st, o, p) {
-      if (p.hit) return;
-      p.score--;
-      st.note = T().note.life(p.name);
-      if (p.score) return;
-      kill(st, p);
-      if (st.p.length === 1) win(st, []);
-      else lastStanding(st);
+      if (!p.hit) {
+        p.score--;
+        st.note = T().note.life(p.name);
+        if (!p.score) {
+          kill(st, p);
+          if (st.p.length === 1) win(st, []);
+          else lastStanding(st);
+        }
+      }
+      if (!st.over) settle(st, (q) => 20 - q.t <= 3);
     },
     main: (st, o, p) => (p.out ? T().out : p.t >= 20 ? T().done : p.t + 1),
     sub: (st, o, p) => (p.out ? '' : hearts(p.score)),

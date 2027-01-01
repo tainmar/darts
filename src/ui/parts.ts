@@ -16,18 +16,29 @@ $dialog.addEventListener('click', (e) => {
 });
 export const closeDialog = (): void => $dialog.close();
 
-type Action = [text: string, run?: () => void];
+type Action = [text: string, run?: () => void, quiet?: boolean];
 export function ask(title: string, body: Child, actions: Action[]): void {
   $dialog.replaceChildren(
     h('h2', { class: 'mb-3 text-2xl leading-tight font-bold' }, title),
     h('div', { class: 'max-h-[60dvh] overflow-auto text-lg leading-snug' }, body),
-    h('div', { class: 'mt-5 flex gap-2' }, actions.map(([text, run]) =>
-      h('button', { class: 'btn btn-ink flex-1', onclick: () => { $dialog.close(); run?.(); } }, text))),
+    h('div', { class: 'mt-5 flex gap-2' }, actions.map(([text, run, quiet]) =>
+      h('button', { class: cx('btn flex-1', !quiet && 'btn-ink'), onclick: () => { $dialog.close(); run?.(); } }, text))),
   );
   $dialog.showModal();
 }
 export const showRules = (id: ModeId): void =>
-  ask(modeName(id), h('ul', { class: 'space-y-3' }, T().modes[id].slice(2).map((r) => h('li', null, r))), [[T().ui.gotIt]]);
+  ask(modeName(id), h('ul', { class: 'space-y-3' }, T().modes[id].slice(2).map((r) => h('li', null, r))), [[T().faq.short, showFaq, true], [T().ui.gotIt]]);
+
+/** Frequent questions, one open at a time. A dialog, so it can be read during a game. */
+export function showFaq(): void {
+  const { faq, ui } = T();
+  ask(faq.title, faq.items.map(([question, answer]) =>
+    h('details', { class: 'group border-t-2 border-ink', name: 'faq' },
+      h('summary', { class: 'flex min-h-12 cursor-pointer list-none items-center gap-3 py-2 leading-tight font-semibold' },
+        h('span', { class: 'flex-1' }, question),
+        h('span', { class: 'text-2xl leading-none group-open:rotate-45', 'aria-hidden': 'true' }, '+')),
+      h('p', { class: 'pb-4' }, answer))), [[ui.gotIt]]);
+}
 
 /* ---------- Top bar ---------- */
 

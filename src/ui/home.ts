@@ -5,7 +5,7 @@ import { ongoing, type SavedGame } from '../games.ts';
 import { LANGS, T, isLang, lang } from '../i18n/index.ts';
 import { gameUrl, go, render, setupUrl } from './app.ts';
 import { h, svg } from './dom.ts';
-import { bestFor, gameName, iconButton, modeName, shape, stars } from './parts.ts';
+import { bestFor, gameName, iconButton, modeName, shape, showFaq, stars } from './parts.ts';
 import { allGames, deleteGame, prefs } from './store.ts';
 
 const languagePicker = (): HTMLElement => {
@@ -65,7 +65,7 @@ export function home(): HTMLElement {
   const ids = Object.keys(MODES) as ModeId[];
   return h('main', { class: 'mx-auto max-w-5xl px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-10' },
     h('header', null,
-      h('div', { class: 'flex justify-end' }, languagePicker()),
+      h('div', { class: 'flex justify-between' }, h('button', { class: 'faq link', onclick: showFaq }, T().faq.short), languagePicker()),
       h('div', { class: 'flex items-end justify-between gap-4 border-b-4 border-ink' },
         h('h1', { class: 'min-w-0 text-[clamp(1.75rem,10vw,4.5rem)] pb-1 leading-none font-extrabold tracking-tight lowercase' }, T().app),
         h('div', { class: 'h-20 shrink-0 sm:h-28' }, hero()))),
