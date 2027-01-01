@@ -7,6 +7,13 @@ export const modeName = (id: ModeId): string => T().modes[id][0] ?? id;
 export const gameName = (g: Game): string => (g.mode === 'x01' ? String(g.opts.start) : modeName(g.mode));
 export const nameList = (names: readonly string[]): string => names.join(', ');
 
+/** One decimal, written as in the current language. */
+export const average = (x: number): string => x.toFixed(1).replace('.', T().decimal);
+
+// Safari can erase a site's data after 7 days without a visit, unless it is on the home screen.
+// The icon has its own storage, hence "before entering names".
+export const inSafariTab = /iPhone|iPad/.test(navigator.userAgent) && !(navigator as { standalone?: boolean }).standalone;
+
 /* ---------- Dialogs ---------- */
 
 const $dialog = byId<HTMLDialogElement>('dialog');

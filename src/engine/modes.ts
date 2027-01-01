@@ -26,6 +26,11 @@ const lastStanding = (st: State): boolean => {
   return st.over;
 };
 const total = (darts: Throw[]): number => darts.reduce((a, d) => a + val(d), 0);
+/** Turn average, only where every turn aims for the highest score. */
+const average = (p: Player, darts: Throw[]): void => {
+  p.pts += total(darts);
+  p.nd += 3;
+};
 const signed = (n: number): string => ltr(`${n > 0 ? '+' : '−'}${Math.abs(n)}`);
 const livesOrOut = (p: Player): string => (p.out ? T().out : hearts(p.score));
 const startAt = (score: (o: Options) => number) => (st: State, o: Options): void => {
@@ -216,6 +221,7 @@ export const MODES: Record<ModeId, Mode> = {
     dart(st, o, p, d) {
       p.score += val(d);
     },
+    turn: (st, o, p, darts) => average(p, darts),
     round(st, o) {
       if (st.round >= o.rounds) win(st, best(st.p));
     },
@@ -394,6 +400,7 @@ export const MODES: Record<ModeId, Mode> = {
     dart(st, o, p, d) {
       p.score = (st.darts.length === 1 ? 0 : p.score) + val(d);
     },
+    turn: (st, o, p, darts) => average(p, darts),
     round(st) {
       const a = alive(st);
       const low = best(a, true);
@@ -417,6 +424,7 @@ export const MODES: Record<ModeId, Mode> = {
     opts: [lives([3, 5, 7], 3)],
     init: startAt((o) => o.lives),
     turn(st, o, p, darts) {
+      average(p, darts);
       const sum = total(darts);
       if (st.toBeat != null && sum <= st.toBeat) {
         p.score--;

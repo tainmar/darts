@@ -8,5 +8,7 @@ export const go = (hash: string): void => {
   location.hash = hash;
 };
 export const HOME = '#/';
+export const HISTORY = '#/history';
+export const historyUrl = (name: string): string => `${HISTORY}/${encodeURIComponent(name)}`;
 export const setupUrl = (mode: string): string => `#/new/${mode}`;
 export const gameUrl = (id: string): string => `#/game/${id}`;

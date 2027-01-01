@@ -1,7 +1,8 @@
 // Everything lives in the browser. The French keys come from version 1: renaming them would lose people's data.
-import { defaults } from '../engine/game.ts';
+import { defaults, replay } from '../engine/game.ts';
 import { MODES } from '../engine/modes.ts';
 import type { Game, GameEvent, ModeId, Options } from '../engine/types.ts';
+import { eraseIn, isPerson, playedTogether, playerStats, readResults, renameIn, resultOf, sameName, withResult, without, type PlayerStats, type Result } from '../history.ts';
 import { addGame, readGames, trim, type SavedGame } from '../games.ts';
 import { isLang, pickLang, type Lang } from '../i18n/index.ts';
 
@@ -25,6 +26,7 @@ const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter((n) => ty
 
 const MAX_NAMES = 40;
 export const NAME_LENGTH = 16;
+const clean = (raw: string): string => raw.trim().slice(0, NAME_LENGTH).trim();
 const names = strings(load('joueurs'));
 export const players = {
   names,
@@ -35,9 +37,9 @@ export const players = {
     save('equipe', this.lineup);
   },
   add(raw: string): void {
-    const name = raw.trim().slice(0, NAME_LENGTH).trim();
+    const name = clean(raw);
     if (!name) return;
-    const known = this.names.find((x) => x.toLowerCase() === name.toLowerCase()) ?? name;
+    const known = this.names.find((x) => sameName(x, name)) ?? name;
     if (!this.names.includes(known)) this.names = [...this.names, known].slice(-MAX_NAMES);
     if (!this.lineup.includes(known)) this.lineup.push(known);
     this.save();
@@ -113,8 +115,53 @@ export function startGame(game: Game): SavedGame {
 }
 /** Every dart is written at once, so a refresh loses nothing. */
 export function record(game: SavedGame, event: GameEvent | 'undo'): void {
+  // The history is only touched when a game ends, or when its end is undone.
+  const wasOver = event === 'undo' && replay(game).over;
   if (event === 'undo') game.log.pop();
   else game.log.push(event);
   keep(trim(games, game.id));
+  const result = resultOf(game);
+  if (result) saveResults(withResult(allResults(), result));
+  else if (wasOver) saveResults(without(allResults(), game.id));
 }
 export const deleteGame = (id: string): void => keep(games.filter((g) => g.id !== id));
+
+/* ---------- History ---------- */
+
+// Read again each time: it is rarely needed, never at launch, and another tab may have added to it.
+export const allResults = (): Result[] => readResults(load('historique'));
+const saveResults = (list: Result[]): void => save('historique', list);
+// First launch with a history: a game that is over but still on screen counts.
+if (load('historique') === null) saveResults(games.map(resultOf).filter((r) => r !== null));
+
+/** From an address: the name may be badly encoded. */
+export function findStats(encoded: string): PlayerStats | undefined {
+  try {
+    const name = decodeURIComponent(encoded);
+    return playerStats(allResults()).find((p) => sameName(p.name, name));
+  } catch {
+    return undefined;
+  }
+}
+
+/** `merge`: the new name already has a history. `together`: both played the same game, so they are two people. */
+export function renameIssue(from: string, raw: string): 'merge' | 'together' | null {
+  const to = clean(raw);
+  if (!isPerson(to) || sameName(from, to)) return null;
+  const results = allResults();
+  if (playedTogether([...results.map((r) => r.players.map((p) => p.name)), ...games.map((g) => g.players)], from, to)) return 'together';
+  return results.some((r) => r.players.some((p) => sameName(p.name, to))) ? 'merge' : null;
+}
+/** Renames everywhere: history, games in progress and list of players. Returns the name in use. */
+export function renamePlayer(from: string, raw: string): string {
+  const to = clean(raw);
+  if (!isPerson(to)) return from;
+  const swap = (list: string[]): string[] => [...new Set(list.map((n) => (sameName(n, from) || sameName(n, to) ? to : n)))];
+  saveResults(renameIn(allResults(), from, to));
+  keep(games.map((g) => ({ ...g, players: g.players.map((n) => (sameName(n, from) ? to : n)) })));
+  players.names = swap(players.names);
+  players.lineup = swap(players.lineup);
+  players.save();
+  return to;
+}
+export const erasePlayer = (name: string): void => saveResults(eraseIn(allResults(), name));

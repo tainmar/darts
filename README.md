@@ -16,9 +16,10 @@ A darts scorer for the phone. No sign-up, no server, no tracking. It keeps worki
 - **Undo** as far back as you want, even after the winning dart.
 - **Checkout suggestions** in X01.
 - **Three games in progress**: every dart is saved at once, so a refresh loses nothing. Beyond three, the oldest game goes.
+- **History by player**: games, wins and head-to-head results. Averages are kept apart for each game, and only where every turn aims for the highest score (X01, Count Up, Sudden Death, Knockout).
 - **10 languages**: English, Chinese, Spanish, Arabic, French, Portuguese, German, Japanese, Italian, Dutch. The browser's language is used by default.
 
-Names, settings and games stay in the browser's local storage. On iPhone, add the app to the home screen: Safari may erase a site's data after 7 days without a visit.
+Names, settings, games and history stay in the browser's local storage. On iPhone, add the app to the home screen: Safari may erase a site's data after 7 days without a visit. The home screen icon has its own storage: what was saved in the browser does not follow.
 
 The lengths and ratings are estimates, set in `src/engine/modes.ts`.
 
@@ -40,11 +41,14 @@ TypeScript, Tailwind CSS and Vite. No framework and no runtime dependency.
 | `src/engine/` | Rules of the games, without any access to the page |
 | `src/i18n/` | One dictionary per language. A missing text fails the type check |
 | `src/games.ts` | Games in progress: reading, limit of three |
-| `src/ui/` | Screens: home, setup, play |
+| `src/history.ts` | Finished games: one line each, statistics by player |
+| `src/ui/` | Screens: home, setup, play, history |
 | `src/sw.ts` | Service worker, for offline use |
 | `static/` | Files copied as is: icons, manifest, HTTP headers |
 
 A game is a list of events (`{ mode, opts, players, log }`). The score is always recomputed by replaying the log, so undo only drops the last event.
+
+When a game ends, one line is added to the history under the game's id. Undoing the end removes it, so a game never counts twice. Players are identified by their name, whatever the case. The history keeps the last 2,000 games.
 
 ### Add a game
 

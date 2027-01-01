@@ -76,6 +76,7 @@ export interface Player {
   marks: Record<number, number>;
   isIn: boolean;
   legs: number;
+  /** Points and darts, for the average. They stay at zero in games where it means nothing. */
   pts: number;
   nd: number;
   n180: number;
