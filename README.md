@@ -1,20 +1,20 @@
-# Fléchettes
+# Darts
 
-Compteur de points pour fléchettes, pensé pour le téléphone posé à côté de la cible. Pas de compte, pas de base de données.
+A darts score counter, designed for a phone lying next to the board. No account, no database. The app's interface is in French.
 
-- `public/engine.js` : règles des 21 jeux, sans accès à la page. Une partie est une liste de fléchettes ; l'état est recalculé en la rejouant, donc « Annuler » marche partout.
-- `public/app.js` : interface.
-- `public/_headers` : en-têtes HTTP appliqués par l'hébergement statique.
+- `public/engine.js`: rules for the 21 games, with no access to the page. A game is a list of darts, and its state is recomputed by replaying that list, so undo works everywhere.
+- `public/app.js`: user interface.
+- `public/_headers`: HTTP headers applied by the static host.
 
-Site statique : Railway publie le dossier `public/` à chaque push sur `main`. Tout est gardé dans le navigateur (`localStorage`). Safari peut l'effacer après 7 jours sans visite, sauf si l'appli est sur l'écran d'accueil ; l'accueil le rappelle sur iPhone.
+This is a static site: Railway publishes the `public/` folder on every push to `main`. All data stays in the browser (`localStorage`). Safari can erase it after 7 days without a visit, unless the app is on the home screen. The home page shows a reminder on iPhone.
 
 ```
 python3 -m http.server -d public 3000   # http://localhost:3000
-node --test test/*.test.js              # Node 22.7 ou plus
+node --test test/*.test.js              # Node 22.7 or later
 ```
 
-Aucune dépendance. Police : Barlow Condensed (licence OFL, `public/fonts/LICENSE.txt`).
+No dependencies. Font: Barlow Condensed (OFL license, `public/fonts/LICENSE.txt`).
 
-## Ajouter un jeu
+## Adding a game
 
-Ajouter une entrée dans `MODES` (`public/engine.js`) : `init`, `dart` (chaque fléchette), `turn` (fin de volée), `round` (fin de tour), `pad` (touches affichées). Le test de parties simulées le couvre automatiquement.
+Add an entry to `MODES` in `public/engine.js`: `init`, `dart` (each dart), `turn` (end of a player's turn), `round` (end of a round) and `pad` (keys to show). The simulated games test covers it automatically.
