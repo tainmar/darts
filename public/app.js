@@ -29,19 +29,7 @@ let entry = load('saisie', 'dart');
 let game = load('partie', null);
 if (game && !MODES[game.mode]) game = null;
 
-const pushNames = () => fetch('/api/joueurs', { method: 'PUT', body: JSON.stringify(names) }).catch(() => {});
-const saveNames = () => { save('joueurs', names); save('equipe', lineup); pushNames(); };
-async function restoreNames() {
-  if (names.length) return pushNames(); // prolonge la durée de vie du cookie
-  try {
-    const r = await fetch('/api/joueurs');
-    const back = r.ok ? await r.json() : [];
-    if (!back.length || names.length) return;
-    names = back;
-    save('joueurs', names);
-    render();
-  } catch { /* hors ligne */ }
-}
+const saveNames = () => { save('joueurs', names); save('equipe', lineup); };
 
 /* ---------- Dialogues ---------- */
 function ask(title, body, actions) {
@@ -55,6 +43,12 @@ $dialog.addEventListener('click', (e) => { if (e.target === $dialog) $dialog.clo
 const showRules = (id) => ask(MODES[id].name, h('ul', { class: 'rules' }, MODES[id].rules.map((r) => h('li', null, r))), [['Compris', null, 'main']]);
 
 /* ---------- Accueil ---------- */
+// Safari peut effacer les données d'un site après 7 jours sans visite, sauf s'il est
+// sur l'écran d'accueil. L'icône a son propre stockage, d'où « avant de saisir les noms ».
+const iosTab = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
+const tip = () => iosTab && !load('astuce', false) && h('aside', { class: 'tip' },
+  h('p', null, 'Ajoute l’appli à l’écran d’accueil (Partager, puis « Sur l’écran d’accueil ») avant de saisir les noms. Sinon, Safari peut les effacer après 7 jours sans visite.'),
+  h('button', { class: 'link', onclick: () => { save('astuce', true); render(); } }, 'Masquer'));
 function home() {
   const groups = Object.groupBy
     ? Object.groupBy(Object.entries(MODES), ([, m]) => m.group)
@@ -66,7 +60,7 @@ function home() {
       h('span', null, `${MODES[game.mode].name} · ${game.players.join(', ')}`));
   }
   return h('main', { class: 'home' },
-    h('h1', null, 'Fléchettes'), resume,
+    h('h1', null, 'Fléchettes'), resume, tip(),
     Object.entries(groups).map(([g, list]) => h('section', null,
       h('h2', null, g),
       h('div', { class: 'modes' }, list.map(([id, m]) =>
@@ -350,6 +344,5 @@ document.addEventListener('pointerdown', () => { if (!lock || lock.released) kee
 
 render();
 keepAwake();
-restoreNames();
 navigator.storage?.persist?.().catch(() => {});
 navigator.serviceWorker?.register('/sw.js').catch(() => {});

@@ -4,14 +4,16 @@ Compteur de points pour fléchettes, pensé pour le téléphone posé à côté 
 
 - `public/engine.js` : règles des 21 jeux, sans accès à la page. Une partie est une liste de fléchettes ; l'état est recalculé en la rejouant, donc « Annuler » marche partout.
 - `public/app.js` : interface.
-- `server.js` : fichiers statiques et route `/api/joueurs`, qui pose les noms dans un cookie. Safari peut effacer `localStorage` après 7 jours d'utilisation sans visite ; le cookie prend le relais. Le serveur ne garde rien.
+- `public/_headers` : en-têtes HTTP appliqués par l'hébergement statique.
+
+Site statique : Railway publie le dossier `public/` à chaque push sur `main`. Tout est gardé dans le navigateur (`localStorage`). Safari peut l'effacer après 7 jours sans visite, sauf si l'appli est sur l'écran d'accueil ; l'accueil le rappelle sur iPhone.
 
 ```
-npm start   # http://localhost:3000
-npm test
+python3 -m http.server -d public 3000   # http://localhost:3000
+node --test test/*.test.js              # Node 22.7 ou plus
 ```
 
-Node 22 ou plus, aucune dépendance. Police : Barlow Condensed (licence OFL, `public/fonts/LICENSE.txt`).
+Aucune dépendance. Police : Barlow Condensed (licence OFL, `public/fonts/LICENSE.txt`).
 
 ## Ajouter un jeu
 

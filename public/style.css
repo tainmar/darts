@@ -33,6 +33,9 @@ h2 { font-size: 21px; color: var(--sisal-2); margin: 24px 0 8px; }
 .resume strong { font-size: 25px; line-height: 1.15; }
 .resume span { overflow-wrap: anywhere; }
 
+.tip { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--trait); border-radius: var(--r); display: flex; gap: 8px; align-items: center; font-size: 17px; line-height: 1.25; }
+.tip p { flex: 1; }
+
 /* Barre du haut */
 .bar { display: flex; align-items: center; gap: 8px; }
 .bar h1 { flex: 1; min-width: 0; font-size: 26px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
